@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuryer İzləmə · Dispetçer paneli</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --danger: #dc2626; --ok: #16a34a; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header nav { margin-left: auto; display: flex; gap: 16px; }
+  header a { color: var(--accent); text-decoration: none; }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 20px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  button { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #1d4ed8; }
+  button.danger { color: var(--danger); border-color: #fecaca; }
+  button.small { padding: 4px 9px; font-size: 12px; }
+  .row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .row-actions select { width: auto; padding: 4px 6px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 500; padding: 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .s-created { background: #f3f4f6; color: #374151; }
+  .s-assigned { background: #ede9fe; color: #5b21b6; }
+  .s-picked_up { background: #e0f2fe; color: #075985; }
+  .s-in_transit { background: #dbeafe; color: #1e40af; }
+  .s-delivered { background: #dcfce7; color: #166534; }
+  .s-failed { background: #fef3c7; color: #92400e; }
+  .s-returned { background: #fee2e2; color: #991b1b; }
+  .s-cancelled { background: #f3f4f6; color: #6b7280; text-decoration: line-through; }
+  .courier-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .courier-item:last-child { border-bottom: 0; }
+  .courier-item .name { flex: 1; }
+  .load { font-size: 12px; color: var(--muted); }
+  .history { background: #fafafa; font-size: 12px; }
+  .history ol { margin: 0; padding-left: 18px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .toolbar select { width: auto; }
+  .tag { font-size: 10px; color: var(--muted); margin-left: 2px; }
+  #toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 16px; border-radius: 8px; color: #fff; max-width: 380px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  #toast.err { background: var(--danger); } #toast.ok { background: var(--ok); }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kuryer İzləmə · Dispetçer paneli</h1>
+  <nav>
+    <a href="/izle" target="_blank">Müştəri izləmə səhifəsi</a>
+    <a href="/docs" target="_blank">API sənədləri</a>
+  </nav>
+</header>
+
+<main>
+  <aside>
+    <section class="card">
+      <h2>Yeni sifariş</h2>
+      <form id="order-form">
+        <label for="o-sender">Göndərən</label>
+        <input id="o-sender" required maxlength="100" placeholder="Kitab Evi MMC">
+        <label for="o-recipient">Alıcı</label>
+        <input id="o-recipient" required maxlength="100" placeholder="Aysel Məmmədova">
+        <label for="o-phone">Alıcının telefonu</label>
+        <input id="o-phone" required placeholder="+994501234567">
+        <label for="o-address">Ünvan</label>
+        <input id="o-address" required minlength="5" maxlength="300" placeholder="Bakı, Nizami küç. 10, mən. 5">
+        <p><button class="primary" type="submit">Sifariş yarat</button></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Kuryerlər</h2>
+      <div id="couriers"></div>
+      <form id="courier-form">
+        <label for="c-name">Ad, soyad</label>
+        <input id="c-name" required maxlength="100" placeholder="Orxan Əliyev">
+        <label for="c-phone">Telefon</label>
+        <input id="c-phone" required placeholder="+994551234567">
+        <p><button type="submit">Kuryer əlavə et</button></p>
+      </form>
+    </section>
+  </aside>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">Sifarişlər</h2>
+      <select id="filter" aria-label="Statusa görə filtr" style="margin-left:auto">
+        <option value="">Bütün statuslar</option>
+      </select>
+      <button id="refresh" class="small" type="button">Yenilə</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Kod</th><th>Alıcı və ünvan</th><th>Status</th><th>Kuryer</th><th>Əməliyyatlar</th></tr>
+      </thead>
+      <tbody id="orders"></tbody>
+    </table>
+  </section>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script>
+const STATUS = {
+  created: "Yaradılıb", assigned: "Təyin olunub", picked_up: "Götürülüb",
+  in_transit: "Yoldadır", delivered: "Çatdırılıb", failed: "Uğursuz cəhd",
+  returned: "Qaytarılıb", cancelled: "Ləğv olunub",
+};
+// Düymənin yazısı: hazırkı statusdan asılıdır (failed -> in_transit = "Təkrar cəhd")
+function actionLabel(from, to) {
+  if (from === "failed" && to === "in_transit") return "Təkrar cəhd";
+  return { picked_up: "Götürdü", in_transit: "Yola çıxdı", delivered: "Çatdırdı",
+           failed: "Çatdıra bilmədi", returned: "Anbara qaytarıldı", cancelled: "Ləğv et" }[to];
+}
+const ACTIVE = ["assigned", "picked_up", "in_transit", "failed"];
+
+let transitions = [], couriers = [], orders = [];
+const openHistory = new Set();
+
+const $ = (id) => document.getElementById(id);
+const fmt = (d) => { const x = new Date(d), p = (n) => String(n).padStart(2, "0");
+  return `${p(x.getDate())}.${p(x.getMonth() + 1)}.${x.getFullYear()} ${p(x.getHours())}:${p(x.getMinutes())}`; };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function toast(msg, kind = "ok") {
+  const t = $("toast");
+  t.textContent = msg; t.className = `show ${kind}`;
+  clearTimeout(t._h); t._h = setTimeout(() => (t.className = ""), 3500);
+}
+
+async function api(path, options = {}) {
+  const resp = await fetch(path, {
+    headers: { "Content-Type": "application/json" }, ...options,
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const detail = Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join("; ") : data.detail;
+    throw new Error(detail || `Xəta: ${resp.status}`);
+  }
+  return data;
+}
+
+async function load() {
+  const status = $("filter").value;
+  [couriers, orders] = await Promise.all([
+    api("/couriers"), api("/orders" + (status ? `?status=${status}` : "")),
+  ]);
+  renderCouriers(); renderOrders();
+}
+
+function courierName(id) {
+  const c = couriers.find((x) => x.id === id);
+  return c ? c.full_name : "—";
+}
+
+function renderCouriers() {
+  // Yük sayını bütün sifarişlərə görə hesablamaq üçün filtrsiz siyahı lazımdır
+  api("/orders").then((all) => {
+    $("couriers").innerHTML = couriers.length ? couriers.map((c) => {
+      const load = all.filter((o) => o.courier_id === c.id && ACTIVE.includes(o.status)).length;
+      return `<div class="courier-item">
+        <span class="name">${esc(c.full_name)}<br><span class="muted">${esc(c.phone)}</span></span>
+        <span class="load" title="Aktiv sifariş / limit">${load}/3</span>
+        <button class="small" data-toggle="${c.id}" data-active="${c.is_active}">
+          ${c.is_active ? "Aktiv" : "Deaktiv"}</button>
+      </div>`;
+    }).join("") : `<p class="muted">Hələ kuryer yoxdur.</p>`;
+  });
+}
+
+function actionsFor(o) {
+  if (o.status === "created") {
+    const options = couriers.filter((c) => c.is_active)
+      .map((c) => `<option value="${c.id}">${esc(c.full_name)}</option>`).join("");
+    return `<select data-assign-select="${o.id}" aria-label="Kuryer seç">
+        <option value="">Kuryer seç…</option>${options}</select>
+      <button class="small primary" data-assign="${o.id}">Təyin et</button>
+      <button class="small danger" data-move="${o.id}" data-to="cancelled">Ləğv et</button>`;
+  }
+  return transitions.filter((t) => t.from_status === o.status && t.to_status !== "assigned")
+    .map((t) => {
+      const asCourier = t.actor === "courier";
+      const cls = t.to_status === "cancelled" ? "small danger" : "small";
+      return `<button class="${cls}" data-move="${o.id}" data-to="${t.to_status}"
+        data-courier="${asCourier ? o.courier_id : ""}">${actionLabel(o.status, t.to_status)}${
+        asCourier ? '<span class="tag">kuryer</span>' : ""}</button>`;
+    }).join("") || `<span class="muted">Son status</span>`;
+}
+
+function renderOrders() {
+  if (!orders.length) {
+    $("orders").innerHTML = `<tr><td colspan="5" class="empty">Sifariş yoxdur. Soldakı formadan yaradın.</td></tr>`;
+    return;
+  }
+  $("orders").innerHTML = orders.map((o) => `
+    <tr>
+      <td><a class="code" href="/izle?code=${esc(o.tracking_code)}" target="_blank">${esc(o.tracking_code)}</a></td>
+      <td>${esc(o.recipient_name)}<br><span class="muted">${esc(o.address)}</span></td>
+      <td><span class="badge s-${o.status}">${STATUS[o.status]}</span>
+        ${o.failed_attempts ? `<br><span class="muted">${o.failed_attempts}/3 cəhd</span>` : ""}</td>
+      <td>${esc(courierName(o.courier_id))}</td>
+      <td><div class="row-actions">${actionsFor(o)}
+        <button class="small" data-history="${o.id}">Tarixçə</button></div></td>
+    </tr>
+    ${openHistory.has(o.id) ? `<tr class="history"><td colspan="5" id="h-${o.id}">Yüklənir…</td></tr>` : ""}`
+  ).join("");
+  openHistory.forEach(loadHistory);
+}
+
+async function loadHistory(orderId) {
+  const cell = $(`h-${orderId}`);
+  if (!cell) return;
+  const events = await api(`/orders/${orderId}/history`);
+  cell.innerHTML = events.length ? `<ol>${events.map((e) =>
+    `<li>${fmt(e.created_at)}:
+      ${STATUS[e.from_status]} → <b>${STATUS[e.to_status]}</b>
+      <span class="muted">(${e.actor === "courier" ? "kuryer" : "dispetçer"})</span></li>`
+  ).join("")}</ol>` : `<span class="muted">Hələ status dəyişikliyi olmayıb.</span>`;
+}
+
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  try {
+    if (b.dataset.move) {
+      const body = { status: b.dataset.to };
+      if (b.dataset.courier) body.courier_id = Number(b.dataset.courier);
+      await api(`/orders/${b.dataset.move}/status`, { method: "POST", body });
+      toast(`Status: ${STATUS[b.dataset.to]}`);
+    } else if (b.dataset.assign) {
+      const courierId = document.querySelector(`[data-assign-select="${b.dataset.assign}"]`).value;
+      if (!courierId) return toast("Əvvəlcə kuryer seçin.", "err");
+      await api(`/orders/${b.dataset.assign}/assign`, { method: "POST", body: { courier_id: Number(courierId) } });
+      toast("Kuryer təyin olundu");
+    } else if (b.dataset.toggle) {
+      const active = b.dataset.active === "true";
+      await api(`/couriers/${b.dataset.toggle}`, { method: "PATCH", body: { is_active: !active } });
+    } else if (b.dataset.history) {
+      const id = Number(b.dataset.history);
+      openHistory.has(id) ? openHistory.delete(id) : openHistory.add(id);
+    } else if (b.id === "refresh") {
+      // yalnız yeniləyir
+    } else return;
+    await load();
+  } catch (err) {
+    toast(err.message, "err");
+    await load();
+  }
+});
+
+$("order-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    const o = await api("/orders", { method: "POST", body: {
+      sender_name: $("o-sender").value, recipient_name: $("o-recipient").value,
+      recipient_phone: $("o-phone").value, address: $("o-address").value,
+    }});
+    ev.target.reset();
+    toast(`Sifariş yaradıldı: ${o.tracking_code}`);
+    await load();
+  } catch (err) { toast(err.message, "err"); }
+});
+
+$("courier-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    await api("/couriers", { method: "POST", body: { full_name: $("c-name").value, phone: $("c-phone").value } });
+    ev.target.reset();
+    toast("Kuryer əlavə olundu");
+    await load();
+  } catch (err) { toast(err.message, "err"); }
+});
+
+$("filter").addEventListener("change", load);
+
+(async function init() {
+  $("filter").innerHTML += Object.entries(STATUS)
+    .map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  transitions = await api("/transitions");
+  await load();
+})();
+</script>
+</body>
+</html>

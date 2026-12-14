@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bağlamanı izlə</title>
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+          --accent: #2563eb; --ok: #16a34a; --warn: #d97706; --bad: #dc2626; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 620px; margin: 48px auto; padding: 0 20px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit;
+          font-family: ui-monospace, Menlo, monospace; text-transform: uppercase; }
+  button { padding: 12px 20px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin-top: 24px; }
+  .status { font-size: 22px; font-weight: 600; margin: 4px 0 20px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .steps { display: flex; justify-content: space-between; position: relative; margin: 8px 0 28px; }
+  .steps::before { content: ""; position: absolute; top: 11px; left: 12px; right: 12px; height: 2px; background: var(--line); }
+  .step { position: relative; text-align: center; flex: 1; font-size: 12px; color: var(--muted); }
+  .dot { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid var(--line); margin: 0 auto 6px; position: relative; }
+  .step.done .dot { background: var(--ok); border-color: var(--ok); }
+  .step.done, .step.current { color: var(--text); }
+  .step.current .dot { background: var(--accent); border-color: var(--accent); }
+  ol.timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
+  ol.timeline li { padding: 0 0 16px 16px; position: relative; }
+  ol.timeline li::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .alert { padding: 12px 14px; border-radius: 10px; margin-bottom: 18px; }
+  .alert.warn { background: #fef3c7; color: #92400e; }
+  .alert.bad { background: #fee2e2; color: #991b1b; }
+  .error { color: var(--bad); margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bağlamanızı izləyin</h1>
+  <p class="lead">Sizə göndərilən izləmə kodunu daxil edin.</p>
+  <form id="f">
+    <input id="code" required placeholder="KZ-ABCD2345" aria-label="İzləmə kodu" autocomplete="off">
+    <button type="submit">İzlə</button>
+  </form>
+  <div id="out"></div>
+</div>
+
+<script>
+const LABEL = {
+  created: "Sifariş qəbul olundu", assigned: "Kuryer təyin olundu", picked_up: "Kuryer bağlamanı götürdü",
+  in_transit: "Bağlama yoldadır", delivered: "Çatdırıldı", failed: "Çatdırılma cəhdi uğursuz oldu",
+  returned: "Bağlama anbara qaytarıldı", cancelled: "Sifariş ləğv olundu",
+};
+const STEPS = ["created", "assigned", "picked_up", "in_transit", "delivered"];
+const SHORT = { created: "Qəbul", assigned: "Kuryer", picked_up: "Götürüldü",
+                in_transit: "Yolda", delivered: "Çatdırıldı" };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (d) => { const x = new Date(d), p = (n) => String(n).padStart(2, "0");
+  return `${p(x.getDate())}.${p(x.getMonth() + 1)}.${x.getFullYear()} ${p(x.getHours())}:${p(x.getMinutes())}`; };
+
+async function track(code) {
+  const out = document.getElementById("out");
+  out.innerHTML = "";
+  const resp = await fetch(`/track/${encodeURIComponent(code.trim())}`);
+  if (!resp.ok) {
+    out.innerHTML = `<p class="error">Bu kodla bağlama tapılmadı. Kodu yoxlayıb yenidən cəhd edin.</p>`;
+    return;
+  }
+  const t = await resp.json();
+  // "failed" statusunda bağlama hələ yol mərhələsindədir
+  const shownStep = t.status === "failed" ? "in_transit" : t.status;
+  const reached = STEPS.indexOf(shownStep);
+  const steps = STEPS.map((s, i) => {
+    const cls = i < reached || t.status === "delivered" ? "done" : i === reached ? "current" : "";
+    return `<div class="step ${cls}"><div class="dot"></div>${SHORT[s]}</div>`;
+  }).join("");
+  const alert = { failed: ["warn", "Kuryer sizə çata bilmədi. Növbəti cəhd ediləcək."],
+                  returned: ["bad", "Bağlama göndərənə qaytarılıb."],
+                  cancelled: ["bad", "Bu sifariş ləğv olunub."] }[t.status];
+  const events = [{ to_status: "created", created_at: t.created_at }, ...t.history].reverse();
+
+  out.innerHTML = `<div class="card">
+    <div class="muted">İzləmə kodu: <b>${esc(t.tracking_code)}</b></div>
+    <div class="status">${LABEL[t.status]}</div>
+    ${alert ? `<div class="alert ${alert[0]}">${alert[1]}</div>` : `<div class="steps">${steps}</div>`}
+    <ol class="timeline">${events.map((e) =>
+      `<li><div>${LABEL[e.to_status]}</div><div class="muted">${fmt(e.created_at)}</div></li>`).join("")}
+    </ol></div>`;
+}
+
+document.getElementById("f").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const code = document.getElementById("code").value;
+  history.replaceState(null, "", `?code=${encodeURIComponent(code.trim().toUpperCase())}`);
+  track(code);
+});
+
+const initial = new URLSearchParams(location.search).get("code");
+if (initial) { document.getElementById("code").value = initial; track(initial); }
+</script>
+</body>
+</html>
