@@ -14,20 +14,22 @@ kuryer, yoxdursa dispetçer edir (bax ADR-0001).
 ## Status maşını
 
 ```mermaid
-stateDiagram-v2
-    [*] --> created
-    created --> assigned: dispetçer təyin edir
-    created --> cancelled: dispetçer
-    assigned --> picked_up: kuryer
-    assigned --> cancelled: dispetçer
-    picked_up --> in_transit: kuryer
-    in_transit --> delivered: kuryer
-    in_transit --> failed: kuryer
-    failed --> in_transit: kuryer (təkrar cəhd, ən çox 3)
-    failed --> returned: dispetçer
-    delivered --> [*]
-    returned --> [*]
-    cancelled --> [*]
+flowchart LR
+    start((başla)) --> created
+    created -- "dispetçer təyin edir" --> assigned
+    created -- "dispetçer" --> cancelled
+    assigned -- "kuryer" --> picked_up
+    assigned -- "dispetçer" --> cancelled
+    picked_up -- "kuryer" --> in_transit
+    in_transit -- "kuryer" --> delivered
+    in_transit -- "kuryer" --> failed
+    failed -- "kuryer: təkrar cəhd, ən çox 3" --> in_transit
+    failed -- "dispetçer" --> returned
+
+    classDef final fill:#dcfce7,stroke:#16a34a,color:#166534
+    classDef bad fill:#fee2e2,stroke:#dc2626,color:#991b1b
+    class delivered final
+    class returned,cancelled bad
 ```
 
 Kodda: `app/tracking/transitions.py`, `TRANSITIONS` lüğəti.
