@@ -1,6 +1,6 @@
 """Status maşınının unit testləri (baza lazım deyil).
 
-Bütün 8 x 8 = 64 (hazırkı, yeni) cütü yoxlanılır: cədvəldə olanlar icazəlidir,
+Bütün 9 x 9 = 81 (hazırkı, yeni) cütü yoxlanılır: cədvəldə olanlar icazəlidir,
 qalan hamısı qadağandır. Cədvələ yanlış sətir düşsə, bu testlər dərhal tutur.
 """
 
@@ -38,6 +38,8 @@ def test_expected_transition_table():
         (S.PICKED_UP, S.IN_TRANSIT): Actor.COURIER,
         (S.IN_TRANSIT, S.DELIVERED): Actor.COURIER,
         (S.IN_TRANSIT, S.FAILED): Actor.COURIER,
+        (S.IN_TRANSIT, S.ON_HOLD): Actor.COURIER,         # ← YENİ
+        (S.ON_HOLD, S.IN_TRANSIT): Actor.COURIER,         # ← YENİ
         (S.FAILED, S.IN_TRANSIT): Actor.COURIER,
         (S.FAILED, S.RETURNED): Actor.DISPATCHER,
     }
@@ -95,5 +97,5 @@ def test_r5_return_allowed_after_limit():
 
 
 def test_allowed_next():
-    assert set(allowed_next(S.IN_TRANSIT)) == {S.DELIVERED, S.FAILED}
+    assert set(allowed_next(S.IN_TRANSIT)) == {S.DELIVERED, S.FAILED, S.ON_HOLD}
     assert set(allowed_next(S.CREATED)) == {S.ASSIGNED, S.CANCELLED}

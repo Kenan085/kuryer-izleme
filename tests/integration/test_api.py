@@ -96,7 +96,7 @@ def test_public_tracking_unknown_code(client):
 def test_transitions_endpoint(client):
     rows = client.get("/transitions").json()
     assert {"from_status": "delivered", "to_status": "in_transit", "actor": "courier"} not in rows
-    assert len(rows) == 9
+    assert len(rows) == 11
 
 
 def test_web_pages_served(client):

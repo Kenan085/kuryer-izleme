@@ -39,6 +39,7 @@
   .s-assigned { background: #ede9fe; color: #5b21b6; }
   .s-picked_up { background: #e0f2fe; color: #075985; }
   .s-in_transit { background: #dbeafe; color: #1e40af; }
+  .s-on_hold { background: #fef9c3; color: #854d0e; }
   .s-delivered { background: #dcfce7; color: #166534; }
   .s-failed { background: #fef3c7; color: #92400e; }
   .s-returned { background: #fee2e2; color: #991b1b; }
@@ -119,16 +120,18 @@
 <script>
 const STATUS = {
   created: "Yaradılıb", assigned: "Təyin olunub", picked_up: "Götürülüb",
-  in_transit: "Yoldadır", delivered: "Çatdırılıb", failed: "Uğursuz cəhd",
+  in_transit: "Yoldadır", on_hold: "Gözləmədə", delivered: "Çatdırılıb", failed: "Uğursuz cəhd",  
   returned: "Qaytarılıb", cancelled: "Ləğv olunub",
 };
 // Düymənin yazısı: hazırkı statusdan asılıdır (failed -> in_transit = "Təkrar cəhd")
 function actionLabel(from, to) {
   if (from === "failed" && to === "in_transit") return "Təkrar cəhd";
+  if (from === "on_hold" && to === "in_transit") return "Davam et";
   return { picked_up: "Götürdü", in_transit: "Yola çıxdı", delivered: "Çatdırdı",
-           failed: "Çatdıra bilmədi", returned: "Anbara qaytarıldı", cancelled: "Ləğv et" }[to];
+           failed: "Çatdıra bilmədi", returned: "Anbara qaytarıldı", cancelled: "Ləğv et",
+           on_hold: "Gözlət" }[to];
 }
-const ACTIVE = ["assigned", "picked_up", "in_transit", "failed"];
+const ACTIVE = ["assigned", "picked_up", "in_transit", "on_hold", "failed"];
 
 let transitions = [], couriers = [], orders = [];
 const openHistory = new Set();

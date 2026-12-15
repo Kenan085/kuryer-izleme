@@ -196,3 +196,17 @@ def _run_parallel(actions) -> list[str]:
     for t in threads:
         t.join()
     return results
+# on_hold: gözlət -> davam et -> çatdır
+def test_on_hold_and_resume(order_in, move):
+    order, courier = order_in("in_transit")
+    cid = courier["id"]
+    assert move(order["id"], "on_hold", cid).status_code == 200
+    assert move(order["id"], "delivered", cid).status_code == 409  # gözləmədən birbaşa olmaz
+    assert move(order["id"], "in_transit", cid).status_code == 200
+    assert move(order["id"], "delivered", cid).status_code == 200
+
+
+# on_hold-u yalnız kuryer edə bilər
+def test_dispatcher_cannot_put_on_hold(order_in, move):
+    order, _ = order_in("in_transit")
+    assert move(order["id"], "on_hold").status_code == 403
