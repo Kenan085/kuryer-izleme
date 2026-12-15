@@ -6,7 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
-
+# Baza image-dəki sistem paketlərinin təhlükəsizlik yeniləmələri (Trivy üçün)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 # Asılılıqlar ayrıca qatda: kod dəyişəndə yenidən yüklənmir
 COPY requirements.txt .
 RUN pip install --default-timeout=120 --retries 10 --upgrade pip && \
