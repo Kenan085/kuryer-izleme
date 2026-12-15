@@ -38,8 +38,8 @@ def test_expected_transition_table():
         (S.PICKED_UP, S.IN_TRANSIT): Actor.COURIER,
         (S.IN_TRANSIT, S.DELIVERED): Actor.COURIER,
         (S.IN_TRANSIT, S.FAILED): Actor.COURIER,
-        (S.IN_TRANSIT, S.ON_HOLD): Actor.COURIER,         # ← YENİ
-        (S.ON_HOLD, S.IN_TRANSIT): Actor.COURIER,         # ← YENİ
+        (S.IN_TRANSIT, S.ON_HOLD): Actor.COURIER,
+        (S.ON_HOLD, S.IN_TRANSIT): Actor.COURIER,
         (S.FAILED, S.IN_TRANSIT): Actor.COURIER,
         (S.FAILED, S.RETURNED): Actor.DISPATCHER,
     }

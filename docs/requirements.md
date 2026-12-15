@@ -23,6 +23,8 @@ flowchart LR
     picked_up -- "kuryer" --> in_transit
     in_transit -- "kuryer" --> delivered
     in_transit -- "kuryer" --> failed
+    in_transit -- "kuryer" --> on_hold
+    on_hold -- "kuryer: davam" --> in_transit
     failed -- "kuryer: təkrar cəhd, ən çox 3" --> in_transit
     failed -- "dispetçer" --> returned
 

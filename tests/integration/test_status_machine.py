@@ -196,6 +196,8 @@ def _run_parallel(actions) -> list[str]:
     for t in threads:
         t.join()
     return results
+
+
 # on_hold: gözlət -> davam et -> çatdır
 def test_on_hold_and_resume(order_in, move):
     order, courier = order_in("in_transit")

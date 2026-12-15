@@ -24,10 +24,9 @@ TRANSITIONS: dict[tuple[S, S], Actor] = {
     (S.ASSIGNED, S.CANCELLED): Actor.DISPATCHER,
     (S.PICKED_UP, S.IN_TRANSIT): Actor.COURIER,
     (S.IN_TRANSIT, S.DELIVERED): Actor.COURIER,
-
     (S.IN_TRANSIT, S.FAILED): Actor.COURIER,
-    (S.IN_TRANSIT, S.ON_HOLD): Actor.COURIER,             # ← YENİ
-    (S.ON_HOLD, S.IN_TRANSIT): Actor.COURIER,  # davam    # ← YENİ
+    (S.IN_TRANSIT, S.ON_HOLD): Actor.COURIER,
+    (S.ON_HOLD, S.IN_TRANSIT): Actor.COURIER,  # davam
     (S.FAILED, S.IN_TRANSIT): Actor.COURIER,  # təkrar cəhd
     (S.FAILED, S.RETURNED): Actor.DISPATCHER,
 }
