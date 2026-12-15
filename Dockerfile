@@ -10,7 +10,7 @@ WORKDIR /app
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 # Asılılıqlar ayrıca qatda: kod dəyişəndə yenidən yüklənmir
 COPY requirements.txt .
-RUN pip install --default-timeout=120 --retries 10 --upgrade pip && \
+RUN pip install --default-timeout=120 --retries 10 --upgrade setuptools pip && \
     pip install --default-timeout=120 --retries 10 -r requirements.txt
 
 COPY alembic.ini .
