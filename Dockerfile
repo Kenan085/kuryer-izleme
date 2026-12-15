@@ -6,11 +6,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
-
+# Baza image-dəki sistem paketlərinin təhlükəsizlik yeniləmələri (Trivy üçün)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 # Asılılıqlar ayrıca qatda: kod dəyişəndə yenidən yüklənmir
 COPY requirements.txt .
-RUN pip install --default-timeout=120 --retries 10 --upgrade pip && \
-    pip install --default-timeout=120 --retries 10 -r requirements.txt
+# Asılılıqları quraşdırır (yavaş internet üçün uzun timeout), sonra pip-i silir:
+# işləyən tətbiqə lazım deyil, öz içində isə köhnə setuptools nüsxəsi daşıyır
+# (Trivy: CVE-2025-47273).
+RUN pip install --default-timeout=120 --retries 10 -r requirements.txt && \
+    pip uninstall -y pip setuptools
 
 COPY alembic.ini .
 COPY migrations ./migrations
