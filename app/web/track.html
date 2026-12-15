@@ -49,7 +49,7 @@
 <script>
 const LABEL = {
   created: "Sifariş qəbul olundu", assigned: "Kuryer təyin olundu", picked_up: "Kuryer bağlamanı götürdü",
-  in_transit: "Bağlama yoldadır", delivered: "Çatdırıldı", failed: "Çatdırılma cəhdi uğursuz oldu",
+  in_transit: "Bağlama yoldadır", on_hold: "Çatdırılma müvəqqəti dayandırılıb", delivered: "Çatdırıldı", failed: "Çatdırılma cəhdi uğursuz oldu",
   returned: "Bağlama anbara qaytarıldı", cancelled: "Sifariş ləğv olundu",
 };
 const STEPS = ["created", "assigned", "picked_up", "in_transit", "delivered"];
@@ -69,14 +69,15 @@ async function track(code) {
     return;
   }
   const t = await resp.json();
-  // "failed" statusunda bağlama hələ yol mərhələsindədir
-  const shownStep = t.status === "failed" ? "in_transit" : t.status;
+  // "failed" və "on_hold" statuslarında bağlama hələ yol mərhələsindədir
+  const shownStep = ["failed", "on_hold"].includes(t.status) ? "in_transit" : t.status;
   const reached = STEPS.indexOf(shownStep);
   const steps = STEPS.map((s, i) => {
     const cls = i < reached || t.status === "delivered" ? "done" : i === reached ? "current" : "";
     return `<div class="step ${cls}"><div class="dot"></div>${SHORT[s]}</div>`;
   }).join("");
   const alert = { failed: ["warn", "Kuryer sizə çata bilmədi. Növbəti cəhd ediləcək."],
+                  on_hold: ["warn", "Çatdırılma müvəqqəti dayandırılıb. Kuryer tezliklə davam edəcək."],
                   returned: ["bad", "Bağlama göndərənə qaytarılıb."],
                   cancelled: ["bad", "Bu sifariş ləğv olunub."] }[t.status];
   const events = [{ to_status: "created", created_at: t.created_at }, ...t.history].reverse();

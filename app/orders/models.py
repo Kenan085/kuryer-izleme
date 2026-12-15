@@ -12,6 +12,7 @@ class OrderStatus(StrEnum):
     ASSIGNED = "assigned"  # kuryer təyin olunub
     PICKED_UP = "picked_up"  # kuryer bağlamanı götürüb
     IN_TRANSIT = "in_transit"  # yoldadır
+    ON_HOLD = "on_hold"  # müvəqqəti dayandırılıb
     DELIVERED = "delivered"  # çatdırılıb (son)
     FAILED = "failed"  # çatdırılma cəhdi uğursuz oldu
     RETURNED = "returned"  # anbara qaytarılıb (son)
@@ -23,6 +24,7 @@ ACTIVE_STATUSES = (
     OrderStatus.ASSIGNED,
     OrderStatus.PICKED_UP,
     OrderStatus.IN_TRANSIT,
+    OrderStatus.ON_HOLD,
     OrderStatus.FAILED,
 )
 
