@@ -5,6 +5,7 @@ from pathlib import Path
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.config import settings
@@ -68,12 +69,24 @@ def health() -> JSONResponse:
     return JSONResponse(content={"status": "ok", "database": "ok"})
 
 
-# --- Veb interfeys: API-ni istifadə edən iki statik HTML səhifə ---
+# --- Veb interfeys: hər rol üçün ayrıca statik HTML səhifə, hamısı eyni API-ni çağırır ---
+
+app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
 
 
 @app.get("/", include_in_schema=False)
+def home_page() -> FileResponse:
+    return FileResponse(WEB_DIR / "home.html")
+
+
+@app.get("/dispetcer", include_in_schema=False)
 def dispatcher_page() -> FileResponse:
-    return FileResponse(WEB_DIR / "index.html")
+    return FileResponse(WEB_DIR / "dispatcher.html")
+
+
+@app.get("/kuryer", include_in_schema=False)
+def courier_page() -> FileResponse:
+    return FileResponse(WEB_DIR / "courier.html")
 
 
 @app.get("/izle", include_in_schema=False)

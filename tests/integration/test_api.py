@@ -100,7 +100,25 @@ def test_transitions_endpoint(client):
 
 
 def test_web_pages_served(client):
-    for path in ("/", "/izle"):
+    for path in ("/", "/dispetcer", "/kuryer", "/izle"):
         resp = client.get(path)
         assert resp.status_code == 200
         assert "text/html" in resp.headers["content-type"]
+
+
+def test_each_role_has_its_own_page(client):
+    assert "Dispetçer paneli" in client.get("/dispetcer").text
+    assert "Kuryer səhifəsi" in client.get("/kuryer").text
+    home = client.get("/").text
+    for link in ('href="/dispetcer"', 'href="/kuryer"', 'href="/izle"'):
+        assert link in home
+
+
+def test_static_files_served(client):
+    css = client.get("/static/common.css")
+    assert css.status_code == 200
+    assert "text/css" in css.headers["content-type"]
+    js = client.get("/static/common.js")
+    assert js.status_code == 200
+    assert "javascript" in js.headers["content-type"]
+    assert client.get("/static/yoxdur.js").status_code == 404

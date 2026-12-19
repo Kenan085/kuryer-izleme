@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuryer İzləmə · Kuryer səhifəsi</title>
+<link rel="stylesheet" href="/static/common.css">
+</head>
+<body>
+<header>
+  <h1>Kuryer İzləmə · Kuryer səhifəsi</h1>
+  <nav>
+    <a href="/">Ana səhifə</a>
+    <a href="/dispetcer">Dispetçer paneli</a>
+  </nav>
+</header>
+
+<main>
+  <aside>
+    <section class="card">
+      <h2>Kuryer</h2>
+      <label for="me">Kim olduğunuzu seçin</label>
+      <select id="me"><option value="">Kuryer seç…</option></select>
+      <p id="me-info" class="muted"></p>
+      <p class="muted">Giriş sistemi yoxdur: seçilən kuryerin adından sorğu göndərilir
+        (<code>courier_id</code>). Server yalnız bu kuryerə təyin olunmuş sifarişləri dəyişməyə icazə verir.</p>
+    </section>
+  </aside>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">Mənim sifarişlərim</h2>
+      <button id="refresh" class="small" type="button" style="margin-left:auto">Yenilə</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Kod</th><th>Alıcı, telefon və ünvan</th><th>Status</th><th>Əməliyyatlar</th></tr>
+      </thead>
+      <tbody id="orders"></tbody>
+    </table>
+  </section>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script src="/static/common.js"></script>
+<script>
+// Kuryer yalnız öz sifarişlərini və yalnız kuryer keçidlərini görür.
+// Seçilən kuryer ünvanda saxlanır (/kuryer?id=2), səhifə yenilənəndə itmir.
+let transitions = [], couriers = [], orders = [];
+const openHistory = new Set();
+const myId = () => Number($("me").value) || null;
+
+async function load() {
+  couriers = await api("/couriers");
+  const current = $("me").value;
+  $("me").innerHTML = `<option value="">Kuryer seç…</option>` + couriers.map((c) =>
+    `<option value="${c.id}">${esc(c.full_name)}${c.is_active ? "" : " (deaktiv)"}</option>`).join("");
+  $("me").value = current;
+  orders = myId() ? await api(`/orders?courier_id=${myId()}`) : [];
+  // Aktiv sifarişlər yuxarıda, bitmişlər aşağıda
+  orders.sort((a, b) => ACTIVE.includes(b.status) - ACTIVE.includes(a.status));
+  renderInfo(); renderOrders();
+}
+
+function renderInfo() {
+  const c = couriers.find((x) => x.id === myId());
+  if (!c) { $("me-info").textContent = ""; return; }
+  const active = orders.filter((o) => ACTIVE.includes(o.status)).length;
+  $("me-info").innerHTML = `${esc(c.phone)} · aktiv sifariş: <b>${active}/3</b>${
+    c.is_active ? "" : ` · <span style="color:var(--danger)">deaktivdir</span>`}`;
+}
+
+function actionsFor(o) {
+  const mine = transitions.filter((t) => t.from_status === o.status && t.actor === "courier");
+  if (!mine.length) {
+    const terminal = !transitions.some((t) => t.from_status === o.status);
+    return `<span class="muted">${terminal ? "Son status" : "Dispetçerdədir"}</span>`;
+  }
+  return mine.map((t) => `<button class="small${t.to_status === "delivered" ? " primary" : ""}"
+    data-move="${o.id}" data-to="${t.to_status}">${actionLabel(o.status, t.to_status)}</button>`).join("");
+}
+
+function renderOrders() {
+  if (!myId()) {
+    $("orders").innerHTML = `<tr><td colspan="4" class="empty">Soldan kuryer seçin.</td></tr>`;
+    return;
+  }
+  if (!orders.length) {
+    $("orders").innerHTML = `<tr><td colspan="4" class="empty">Sizə təyin olunmuş sifariş yoxdur.</td></tr>`;
+    return;
+  }
+  $("orders").innerHTML = orders.map((o) => `
+    <tr>
+      <td><span class="code">${esc(o.tracking_code)}</span></td>
+      <td>${esc(o.recipient_name)} · <a href="tel:${esc(o.recipient_phone)}">${esc(o.recipient_phone)}</a>
+        <br><span class="muted">${esc(o.address)}</span></td>
+      <td><span class="badge s-${o.status}">${STATUS[o.status]}</span>
+        ${o.failed_attempts ? `<br><span class="muted">${o.failed_attempts}/3 cəhd</span>` : ""}</td>
+      <td><div class="row-actions">${actionsFor(o)}
+        <button class="small" data-history="${o.id}">Tarixçə</button></div></td>
+    </tr>
+    ${openHistory.has(o.id) ? `<tr class="history"><td colspan="4" id="h-${o.id}">Yüklənir…</td></tr>` : ""}`
+  ).join("");
+  openHistory.forEach(loadHistory);
+}
+
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  try {
+    if (b.dataset.move) {
+      const body = { status: b.dataset.to, courier_id: myId() };
+      await api(`/orders/${b.dataset.move}/status`, { method: "POST", body });
+      toast(`Status: ${STATUS[b.dataset.to]}`);
+    } else if (b.dataset.history) {
+      const id = Number(b.dataset.history);
+      openHistory.has(id) ? openHistory.delete(id) : openHistory.add(id);
+    } else if (b.id === "refresh") {
+      // yalnız yeniləyir
+    } else return;
+    await load();
+  } catch (err) {
+    toast(err.message, "err");
+    await load();
+  }
+});
+
+$("me").addEventListener("change", () => {
+  const url = new URL(location.href);
+  myId() ? url.searchParams.set("id", myId()) : url.searchParams.delete("id");
+  history.replaceState(null, "", url);
+  openHistory.clear();
+  load().catch((err) => toast(err.message, "err"));
+});
+
+(async function init() {
+  transitions = await api("/transitions");
+  await load();
+  const fromUrl = new URLSearchParams(location.search).get("id");
+  if (fromUrl && couriers.some((c) => String(c.id) === fromUrl)) {
+    $("me").value = fromUrl;
+    await load();
+  }
+})();
+</script>
+</body>
+</html>
