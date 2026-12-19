@@ -100,6 +100,10 @@ def change_status(
         raise RuleViolation("Kuryer təyin etmək üçün /orders/{id}/assign istifadə edin.")
 
     order = orders.get_order(session, order_id)
+
+    if new == OrderStatus.CANCELLED and not note.strip():
+        raise RuleViolation("Ləğv üçün səbəb yazılmalıdır.")
+
     actor = Actor.COURIER if courier_id is not None else Actor.DISPATCHER
 
     if actor == Actor.COURIER and order.courier_id != courier_id:  # R3

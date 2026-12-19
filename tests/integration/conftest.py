@@ -83,10 +83,12 @@ def assign(client):
 def move(client):
     """Status dəyişikliyi sorğusu. courier_id verilsə kuryer, verilməsə dispetçer edir."""
 
-    def _move(order_id: int, status: str, courier_id: int | None = None):
+    def _move(order_id: int, status: str, courier_id: int | None = None, note: str = ""):
         body = {"status": status}
         if courier_id is not None:
             body["courier_id"] = courier_id
+        if note:
+            body["note"] = note
         return client.post(f"/orders/{order_id}/status", json=body)
 
     return _move

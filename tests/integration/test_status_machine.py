@@ -38,14 +38,14 @@ def test_r1_cannot_skip_steps(order_in, move):
 # R1: götürülmüş sifarişi ləğv etmək olmaz
 def test_r1_cannot_cancel_after_pickup(order_in, move):
     order, _ = order_in("picked_up")
-    assert move(order["id"], "cancelled").status_code == 409
+    assert move(order["id"], "cancelled", note="Müştəri imtina etdi").status_code == 409
 
 
 # R2: son statuslar dəyişmir
 @pytest.mark.parametrize("target", ["created", "in_transit", "cancelled", "failed"])
 def test_r2_cancelled_is_final(make_order, move, target):
     order = make_order()
-    assert move(order["id"], "cancelled").status_code == 200
+    assert move(order["id"], "cancelled", note="Müştəri imtina etdi").status_code == 200
     assert move(order["id"], target).status_code in (409, 422)
 
 
@@ -160,7 +160,9 @@ def test_r7_cancel_vs_pickup_race(order_in, client):
     order, courier = order_in("assigned")
     results = _run_parallel(
         [
-            lambda s: change_status(s, order["id"], OrderStatus.CANCELLED),
+            lambda s: change_status(
+                s, order["id"], OrderStatus.CANCELLED, note="Müştəri imtina etdi"
+            ),
             lambda s: change_status(s, order["id"], OrderStatus.PICKED_UP, courier["id"]),
         ]
     )
@@ -212,3 +214,25 @@ def test_on_hold_and_resume(order_in, move):
 def test_dispatcher_cannot_put_on_hold(order_in, move):
     order, _ = order_in("in_transit")
     assert move(order["id"], "on_hold").status_code == 403
+
+
+# Ləğv səbəbi məcburidir
+def test_cancel_requires_reason(make_order, move):
+    order = make_order()
+    resp = move(order["id"], "cancelled")
+    assert resp.status_code == 422
+    assert "səbəb" in resp.json()["detail"]
+
+
+# Yalnız boşluqdan ibarət səbəb də qəbul olunmur
+def test_cancel_reason_only_spaces_rejected(make_order, move):
+    order = make_order()
+    assert move(order["id"], "cancelled", note="   ").status_code == 422
+
+
+# Səbəb tarixçədə saxlanır
+def test_cancel_reason_saved_in_history(make_order, move, client):
+    order = make_order()
+    assert move(order["id"], "cancelled", note="Müştəri imtina etdi").status_code == 200
+    history = client.get(f"/orders/{order['id']}/history").json()
+    assert history[-1]["note"] == "Müştəri imtina etdi"

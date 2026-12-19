@@ -120,7 +120,7 @@
 <script>
 const STATUS = {
   created: "Yaradılıb", assigned: "Təyin olunub", picked_up: "Götürülüb",
-  in_transit: "Yoldadır", on_hold: "Gözləmədə", delivered: "Çatdırılıb", failed: "Uğursuz cəhd",  
+  in_transit: "Yoldadır", on_hold: "Gözləmədə", delivered: "Çatdırılıb", failed: "Uğursuz cəhd",
   returned: "Qaytarılıb", cancelled: "Ləğv olunub",
 };
 // Düymənin yazısı: hazırkı statusdan asılıdır (failed -> in_transit = "Təkrar cəhd")
@@ -246,6 +246,11 @@ document.addEventListener("click", async (ev) => {
     if (b.dataset.move) {
       const body = { status: b.dataset.to };
       if (b.dataset.courier) body.courier_id = Number(b.dataset.courier);
+      if (b.dataset.to === "cancelled") {
+        const reason = prompt("Ləğv səbəbi:");
+        if (!reason || !reason.trim()) return toast("Ləğv üçün səbəb yazın.", "err");
+        body.note = reason.trim();
+      }
       await api(`/orders/${b.dataset.move}/status`, { method: "POST", body });
       toast(`Status: ${STATUS[b.dataset.to]}`);
     } else if (b.dataset.assign) {
