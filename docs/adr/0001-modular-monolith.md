@@ -27,8 +27,8 @@ Qaydalar:
 - Asılılıq bir istiqamətlidir: `tracking` → `orders`, `couriers`. Əksinə asılılıq yoxdur.
 - Servislər HTTP-dən xəbərsizdir; `DomainError` atırlar, HTTP-yə çevirmə `main.py`-da olur.
 - Autentifikasiya əhatəyə daxil deyil: `courier_id` sorğuda göndərilir.
-- Veb interfeys ayrıca layihə deyil: FastAPI iki statik HTML faylı verir, onlar eyni API-ni
-  çağırır.
+- Veb interfeys ayrıca layihə deyil: FastAPI hər rol üçün ayrıca statik HTML səhifə verir
+  (dispetçer, kuryer, müştəri), hamısı eyni API-ni çağırır. Ortaq CSS/JS `/static`-dədir.
 
 ## Alternativlər
 

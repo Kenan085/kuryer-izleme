@@ -18,7 +18,9 @@ docker compose up --build
 
 | Ünvan | Nə var |
 |---|---|
-| http://localhost:8000/ | Dispetçer paneli: sifariş, kuryer, status düymələri |
+| http://localhost:8000/ | Ana səhifə: rol seçimi |
+| http://localhost:8000/dispetcer | Dispetçer paneli: sifariş, kuryer, təyinat, ləğv, qaytarma |
+| http://localhost:8000/kuryer | Kuryer səhifəsi: yalnız öz sifarişləri və kuryer düymələri |
 | http://localhost:8000/izle | Müştəri izləmə səhifəsi (izləmə kodu ilə) |
 | http://localhost:8000/docs | API sənədləri (Swagger) |
 | http://localhost:8000/health | Sağlamlıq yoxlaması |
@@ -27,9 +29,9 @@ Miqrasiyalar konteyner qalxanda avtomatik işləyir.
 
 ### 1 dəqiqəlik demo
 
-1. Paneldə kuryer əlavə et, sonra sifariş yarat.
-2. Sifarişə kuryer təyin et → "Götürdü" → "Yola çıxdı" → "Çatdırdı".
-3. Sifarişin koduna klikləyib izləmə səhifəsində zaman xəttini göstər.
+1. Dispetçer panelində (`/dispetcer`) kuryer əlavə et, sonra sifariş yarat və kuryer təyin et.
+2. Kuryer səhifəsində (`/kuryer`) həmin kuryeri seç → "Götürdüm" → "Yola çıxdım" → "Çatdırdım".
+3. Dispetçer panelində sifarişin koduna klikləyib izləmə səhifəsində zaman xəttini göstər.
 4. Swagger-də (`/docs`) çatdırılmış sifarişi yenidən `in_transit` etməyə çalış: **409 invalid_transition**.
 
 ## Testləri işə salmaq
@@ -62,7 +64,8 @@ app/
   orders/     sifarişlər, izləmə kodu, şərtli UPDATE     (açıq interfeys: __init__.py)
   tracking/   status maşını, təyinat, tarixçə            (açıq interfeys: __init__.py)
     transitions.py   <- ÇƏTİN HİSSƏ: icazəli keçidlər cədvəli
-  web/        dispetçer paneli və izləmə səhifəsi (HTML + JS)
+  web/        ana səhifə, dispetçer, kuryer və izləmə səhifələri (HTML + JS)
+    static/   səhifələrin ortaq CSS və JS faylları
   main.py     FastAPI tətbiqi, /health, log middleware, xəta handler
 migrations/   Alembic miqrasiyaları
 tests/unit/         status maşınının bazasız testləri (bütün 64 keçid cütü)

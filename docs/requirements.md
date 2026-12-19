@@ -63,6 +63,7 @@ Kodda: `app/tracking/transitions.py`, `TRANSITIONS` lüğəti.
 **Kuryer kimi**, sifarişin vəziyyətini qeyd etmək istəyirəm ki, dispetçer və müştəri bilsin.
 - `POST /orders/{id}/status` `{"status": "picked_up", "courier_id": 1}` → 200.
 - Qaydalar R1–R7 ödənməlidir.
+- Veb səhifə: `/kuryer`. Kuryer yalnız özünə təyin olunmuş sifarişləri və yalnız kuryer keçidlərini görür.
 
 ### US-6. Ləğv və qaytarma
 **Dispetçer kimi**, sifarişi ləğv etmək və ya uğursuz sifarişin qaytarılmasını təsdiqləmək istəyirəm.
