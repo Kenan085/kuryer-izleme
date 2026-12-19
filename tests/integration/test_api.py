@@ -55,7 +55,7 @@ def test_order_address_too_short_rejected(client):
 
 def test_filter_orders_by_status(client, make_order, move):
     first, second = make_order(), make_order()
-    move(first["id"], "cancelled")
+    move(first["id"], "cancelled", note="Müştəri imtina etdi")
     ids = [o["id"] for o in client.get("/orders", params={"status": "cancelled"}).json()]
     assert ids == [first["id"]]
     assert second["id"] not in ids

@@ -68,6 +68,7 @@ Kodda: `app/tracking/transitions.py`, `TRANSITIONS` lüğəti.
 **Dispetçer kimi**, sifarişi ləğv etmək və ya uğursuz sifarişin qaytarılmasını təsdiqləmək istəyirəm.
 - Ləğv yalnız `created` və `assigned`-dən mümkündür; bağlama götürüləndən sonra yox.
 - `failed` → `returned` yalnız dispetçer tərəfindən.
+- Ləğv üçün səbəb (`note`) məcburidir: yoxdursa və ya yalnız boşluqdursa 422; səbəb tarixçədə saxlanır.
 
 ### US-7. Müştəri izləməsi
 **Müştəri kimi**, izləmə kodu ilə bağlamamın harada olduğunu görmək istəyirəm.
