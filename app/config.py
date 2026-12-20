@@ -24,4 +24,5 @@ def load_settings() -> Settings:
         app_version=os.getenv("APP_VERSION", "1.0.0"),
     )
 
+
 settings = load_settings()

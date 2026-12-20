@@ -2,11 +2,13 @@
 
 from app.config import settings
 
+
 def test_health_ok(client):
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok", "database": "ok", "version": settings.app_version}
     assert "X-Request-ID" in resp.headers
+
 
 def test_health_database_down(client, monkeypatch):
     class BrokenEngine:
@@ -17,6 +19,7 @@ def test_health_database_down(client, monkeypatch):
     resp = client.get("/health")
     assert resp.status_code == 503
     assert resp.json() == {"status": "error", "database": "down", "version": settings.app_version}
+
 
 def test_create_and_list_couriers(client, make_courier):
     courier = make_courier()
