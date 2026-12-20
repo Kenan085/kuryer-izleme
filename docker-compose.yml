@@ -23,6 +23,7 @@ services:
       LOG_LEVEL: INFO
       MAX_ACTIVE_ORDERS_PER_COURIER: 3
       MAX_DELIVERY_ATTEMPTS: 3
+      APP_VERSION: "1.0.0"
     ports:
       - "8000:8000"
     depends_on:

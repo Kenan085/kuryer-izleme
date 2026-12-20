@@ -81,6 +81,7 @@ docs/         tələblər, ADR-lər, C4 diaqramları, iş prosesi
 | `MAX_ACTIVE_ORDERS_PER_COURIER` | `3` | Kuryerin eyni anda ən çox aktiv sifarişi |
 | `MAX_DELIVERY_ATTEMPTS` | `3` | Ən çox çatdırılma cəhdi |
 | `LOG_LEVEL` | `INFO` | Log səviyyəsi |
+| `APP_VERSION` | `1.0.0` | Tətbiqin versiyası: `/health` cavabında və `/docs`-da görünür |
 
 ## Sənədlər
 
