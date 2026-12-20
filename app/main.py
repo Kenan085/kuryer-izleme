@@ -21,7 +21,7 @@ log = structlog.get_logger("app")
 
 WEB_DIR = Path(__file__).parent / "web"
 
-app = FastAPI(title="Kuryer İzləmə API", version="1.0.0")
+app = FastAPI(title="Kuryer İzləmə API", version=settings.app_version)
 app.include_router(couriers_router)
 app.include_router(orders_router)
 app.include_router(tracking_router)
@@ -59,14 +59,17 @@ async def handle_domain_error(request: Request, exc: DomainError) -> JSONRespons
 
 @app.get("/health", tags=["ops"])
 def health() -> JSONResponse:
-    """Tətbiq və baza işləyirsə 200, baza əlçatan deyilsə 503."""
+    """Tətbiq və baza işləyirsə 200, baza əlçatan deyilsə 503. Cavabda tətbiqin versiyası da var."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
     except Exception:
         log.exception("health_check_failed")
-        return JSONResponse(status_code=503, content={"status": "error", "database": "down"})
-    return JSONResponse(content={"status": "ok", "database": "ok"})
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "database": "down", "version": settings.app_version},
+        )
+    return JSONResponse(content={"status": "ok", "database": "ok", "version": settings.app_version})
 
 
 # --- Veb interfeys: hər rol üçün ayrıca statik HTML səhifə, hamısı eyni API-ni çağırır ---
